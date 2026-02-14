@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PeerJS Video Call</title>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        body { font-family: sans-serif; text-align: center; background: #f4f7f6; }
+        .video-grid { display: flex; justify-content: center; gap: 20px; margin-top: 20px; flex-wrap: wrap; }
+        video { width: 300px; background: #000; border-radius: 10px; }
+        .status { padding: 10px; color: #555; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h2>PeerJS Video Chat 📞</h2>
+    <div class="status" id="my-id-display">Connecting to PeerJS...</div>
+
+    <div class="controls">
+        <input type="text" id="remote-id" placeholder="Enter Friend's ID">
+        <button onclick="makeCall()">Call Friend</button>
+    </div>
+
+    <div class="video-grid">
+        <div>
+            <p>You (Local)</p>
+            <video id="local-video" autoplay muted playsinline></video>
+        </div>
+        <div>
+            <p>Friend (Remote)</p>
+            <video id="remote-video" autoplay playsinline></video>
+        </div>
+    </div>
+
+    <script>
+        const peer = new Peer(); // Creates a new Peer connection
+        let localStream;
+
+        // 1. Get local media (Camera/Mic)
+        navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+            .then(stream => {
+                localStream = stream;
+                document.getElementById('local-video').srcObject = stream;
+            });
+
+        // 2. Display your unique ID so you can share it
+        peer.on('open', (id) => {
+            document.getElementById('my-id-display').innerText = "Your ID: " + id;
+        });
+
+        // 3. Handle incoming calls (Receiving)
+        peer.on('call', (call) => {
+            call.answer(localStream); // Answer with your stream
+            call.on('stream', (remoteStream) => {
+                document.getElementById('remote-video').srcObject = remoteStream;
+            });
+        });
+
+        // 4. Initiate a call (Sending)
+        function makeCall() {
+            const remoteId = document.getElementById('remote-id').value;
+            const call = peer.call(remoteId, localStream);
+            
+            call.on('stream', (remoteStream) => {
+                document.getElementById('remote-video').srcObject = remoteStream;
+            });
+        }
+    </script>
+</body>
+</html>
